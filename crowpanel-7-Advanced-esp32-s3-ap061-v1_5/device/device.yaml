@@ -70,13 +70,6 @@ psram:
   
 logger:
 
-api:
-  encryption:
-    key: !secret crowpanel_7b__encryption_key
-ota:
-  - platform: esphome
-    encryption:
-
 i2c:
   id: bus_a
   sda: 15
