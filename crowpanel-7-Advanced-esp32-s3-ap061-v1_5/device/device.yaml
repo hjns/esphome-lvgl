@@ -112,6 +112,16 @@ switch:
     initial_state: false
     optimistic: true
     
+light:
+  - platform: monochromatic
+    output: backlight_switch
+    name: Display Backlight
+    icon: mdi:lightbulb-on
+    id: display_backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+    gamma_correct: 1.0
+
 display:
   - platform: rpi_dpi_rgb
     id: my_display
