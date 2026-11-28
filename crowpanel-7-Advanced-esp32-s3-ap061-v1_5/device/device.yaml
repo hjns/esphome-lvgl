@@ -39,7 +39,7 @@
 #------------------------------------------
 
 esphome:
-  name: "${device_name}"
+  name: "${name}"
   friendly_name: "${friendly_name}"
   area: "${room}"
   platformio_options:
