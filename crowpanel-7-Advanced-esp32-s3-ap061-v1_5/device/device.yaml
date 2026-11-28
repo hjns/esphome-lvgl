@@ -1,116 +1,160 @@
-# Designed for guition-esp32-p4-jc1060p470
+# Board: Generic ESP32-S3 Board (Generic)
+# Definition: definitions/boards/generic-esp32s3/manifest.yaml
+#------------------------------------------
+#
+# CrowPanel 7" Advanced
+# hardware version: 1.5
+# p/n: DIS02170A
+# ESP32-S3
+# 7" 800x480 display
+# 16 meg flash, 512 kb SRAM, 8 meg PSRAM
+# capacitive touch: GT911
+# disp: GW1076-i2
+# RTC BM8563
+#
+# The backlight is managed by a STC8H1K28 microcontroller.
+# It's on the i2c bus at 0x30.
+#
+#  Cmd    Function
+#  --- ------------------------------------------------
+#    0 maximum backlight brightness
+#  ... intermediate brightness values
+#  244 minimum backlight brightness
+#  245 backlight off
+#
+#  246 buzzer on
+#  247 buzzer off
+#
+#  248 speaker on
+#  249 speaker off
+#
+#  250 activate touch screen
+#
+#  251 unknown or unimplemented
+#  252 unknown or unimplemented
+#  253 unknown or unimplemented
+#  254 unknown or unimplemented
+#  255 unknown or unimplemented
+#
+#------------------------------------------
+
+esphome:
+  name: "${device_name}"
+  friendly_name: "${friendly_name}"
+  area: "${room}"
+  platformio_options:
+    build_flags: "-DBOARD_HAS_PSRAM"
+    board_build.esp-idf.memory_type: qio_opi
+    board_build.flash_mode: dio
+  on_boot:
+    priority: 600.0
+    then:
+      - lambda: |-
+          // turn on backlight
+          uint8_t cmd[1] = { 0 };
+          id(bus_a).write(0x30, cmd, 1);  
+          
 esp32:
-  variant: esp32p4
-  flash_size: 16MB
-  cpu_frequency: 360MHZ
-  engineering_sample: true
+  board: esp32-s3-devkitc-1
   framework:
     type: esp-idf
-    advanced:
-      enable_idf_experimental_features: true
-      disable_vfs_support_termios: false
-      disable_vfs_support_select: false
-      disable_vfs_support_dir: false
     sdkconfig_options:
-      CONFIG_SPIRAM_XIP_FROM_PSRAM: "y"   # Stop screen flashing during OTA
-      CONFIG_SDMMC_HOST_DEFAULT: "y"
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: y
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: y
+      CONFIG_SPIRAM_RODATA: y
 
-# Esphome
-esphome:
-  name: ${name}
-  friendly_name: ${friendly_name}
-  area: ${room}
-
-# Secondary ESP32-C6 device for connectivity
-esp32_hosted:
-  variant: esp32c6
-  reset_pin: GPIO54
-  cmd_pin: GPIO19
-  clk_pin: GPIO18
-  d0_pin: GPIO14
-  d1_pin: GPIO15
-  d2_pin: GPIO16
-  d3_pin: GPIO17
-  active_high: true
-
-# Video memory
 psram:
-  mode: hex
-  speed: 200MHz
-
-# Over the Air Updates
-ota:
-  platform: esphome
-
-# Enable Home Assistant API
-api:
-
-# Enable logging
+  mode: octal
+  speed: 80MHz 
+  
 logger:
 
-# Power management
-esp_ldo:
-  - channel: 3
-    id: dsi_phy_enable
-    voltage: 2.5V
-    adjustable: True
-  - channel: 4
-    id: sd_card_power
-    voltage: 2.7V
-    adjustable: True
+api:
+  encryption:
+    key: !secret crowpanel_7b__encryption_key
+ota:
+  - platform: esphome
+    encryption:
 
-# Backlight
-output:
-  - platform: ledc
-    pin: GPIO23
-    id: gpio_backlight_pwm
-
-light:
-  - platform: monochromatic
-    output: gpio_backlight_pwm
-    name: Display Backlight
-    icon: mdi:lightbulb-on
-    id: display_backlight
-    restore_mode: ALWAYS_ON
-    default_transition_length: 0s
-    gamma_correct: 1.0
-
-# Touchscreen
 i2c:
-  - id: bus_a
-    sda: GPIO07
-    scl: GPIO08
-    frequency: 400kHz
-    sda_pullup_enabled: False
-    scl_pullup_enabled: False
+  id: bus_a
+  sda: 15
+  scl: 16
+  scan: true
 
-i2c_device:
-  - id: i2cdev1
-    address: 0x18
-  - id: i2cdev2
-    address: 0x32
-  - id: i2cdev3
-    address: 0x36
-  - id: i2cdev4
-    address: 0x40
+switch:          
+  - platform: template
+    name: "Backlight Power"
+    id: backlight_switch
+    turn_on_action:
+      - lambda: |-
+          uint8_t cmd[1] = { 0 };
+          id(bus_a).write(0x30, cmd, 1);
+    turn_off_action:
+      - lambda: |-
+          uint8_t cmd[1] = { 245 };
+          id(bus_a).write(0x30, cmd, 1);
+    initial_state: true
+    optimistic: true
+    
+  - platform: template
+    name: "Buzzer"
+    id: buzzer
+    turn_on_action:
+      - lambda: |-
+          uint8_t cmd[1] = { 246 };
+          id(bus_a).write(0x30, cmd, 1);
+    turn_off_action:
+      - lambda: |-
+          uint8_t cmd[1] = { 247 };
+          id(bus_a).write(0x30, cmd, 1);
+    initial_state: false
+    optimistic: true
+    
+display:
+  - platform: rpi_dpi_rgb
+    id: my_display
+    color_order: RGB
+    invert_colors: true
+    update_interval: never
+    auto_clear_enabled: false
+    dimensions:
+      width: 800
+      height: 480
+    de_pin: 42
+    hsync_pin: 40
+    vsync_pin: 41
+    pclk_pin: 39
+    pclk_frequency: 20MHz
+    hsync_pulse_width: 4
+    hsync_front_porch: 8
+    hsync_back_porch: 8
+    vsync_pulse_width: 4
+    vsync_front_porch: 8
+    vsync_back_porch: 8
+    data_pins:
+      red:
+        - 7
+        - 17
+        - 18
+        - 3
+        - 46
+      green:
+        - 9
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+      blue:
+        - 21
+        - 47
+        - 48
+        - 45
+        - 38
 
-# Touchscreen
 touchscreen:
   - platform: gt911
     id: my_touchscreen
-    i2c_id: bus_a
-    reset_pin: GPIO22
-    interrupt_pin: GPIO21
 
-# Display
-display:
-  - platform: mipi_dsi
-    id: my_display
-    model: JC1060P470
-    color_order: RGB
-    reset_pin:
-      number: GPIO05
-    rotation: 0
-    update_interval: never
-    auto_clear_enabled: false
-    hsync_pulse_width: 20     # The only difference to the examples provided

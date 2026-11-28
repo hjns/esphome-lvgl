@@ -12,6 +12,7 @@ wifi:
 # Packages
 packages:
   setup:
-    url: https://github.com/jtenniswood/esphome-lvgl/
-    file: guition-esp32-p4-jc1060p470/package.yaml
+    url: https://github.com/hjns/esphome-lvgl/
+    file: crowpanel-7-Advanced-esp32-s3-ap061-v1_5/package.yaml
     refresh: 1sec
+
