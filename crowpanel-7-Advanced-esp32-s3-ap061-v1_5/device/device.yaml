@@ -83,7 +83,7 @@ i2c:
   scl: 16
   scan: true
 
-switch:          
+output:          
   - platform: template
     name: "Backlight Power"
     id: backlight_switch
